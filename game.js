@@ -363,6 +363,14 @@ $("#bPause").onclick = e => { paused = !paused; e.target.textContent = paused ? 
 document.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { speed = +b.dataset.sp; document.querySelectorAll("[data-sp]").forEach(x => x.classList.toggle("on", x === b)); });
 $("#bSound").onclick = e => { soundOn = !soundOn; e.target.textContent = "Sound: " + (soundOn ? "on" : "off"); };
 
+let wiping = false;
+$("#bNew").onclick = () => {
+  if (!confirm("Start a brand new game? This erases everything, including rules, learned words and memory.")) return;
+  wiping = true;
+  try { localStorage.removeItem(SAVE); } catch (e) {}
+  location.reload();
+};
+
 // canvas select
 cv.addEventListener("mousedown", e => {
   const r = cv.getBoundingClientRect(), sx = (e.clientX - r.left) / r.width * CW, sy = (e.clientY - r.top) / r.height * CH;
@@ -400,7 +408,7 @@ function frame(now) {
   draw(now / 1000);
   uiT += dt; saveT += dt;
   if (uiT > 0.25) { uiT = 0; updTop(); updSel(); for (const f of ups) f(); }
-  if (saveT > 5) { saveT = 0; try { localStorage.setItem(SAVE, sim.save()); } catch (e) {} }
+  if (saveT > 5 && !wiping) { saveT = 0; try { localStorage.setItem(SAVE, sim.save()); } catch (e) {} }
   requestAnimationFrame(frame);
 }
 function fit() {
@@ -409,7 +417,7 @@ function fit() {
   cv.style.width = w + "px"; cv.style.height = h + "px";
 }
 window.addEventListener("resize", fit);
-window.addEventListener("beforeunload", () => { try { localStorage.setItem(SAVE, sim.save()); } catch (e) {} });
+window.addEventListener("beforeunload", () => { if (wiping) return; try { localStorage.setItem(SAVE, sim.save()); } catch (e) {} });
 window.__sim = sim;
 fit(); renderTab();
 requestAnimationFrame(frame);
