@@ -205,9 +205,19 @@ class Sim {
   migrate() { if (!this.canMigrate()) return false; this.memory += this.memGain(); this.mapNo++; this.newMap(); return true; }
 
   // rules
-  addRule(c) { if (this.rules[c].length >= this.slots[c]) return false; this.rules[c].push({ c: "always", g: 0, a: "wander", hits: 0 }); return true; }
+  addRule(c, lane) {
+    if (this.rules[c].length >= this.slots[c]) return false;
+    lane = lane || "move";
+    const a = Object.keys(ACTS).find(k => ACTS[k].lane === lane && this.unl.a[k]) || "wander";
+    this.rules[c].push({ c: "always", g: 0, a, hits: 0 }); return true;
+  }
   delRule(c, i) { this.rules[c].splice(i, 1); }
-  moveRule(c, i, d) { const l = this.rules[c], j = i + d; if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; }
+  moveRule(c, i, d) {
+    // swap with the next rule in the same lane (the other lane is independent)
+    const l = this.rules[c], lane = ACTS[l[i].a].lane; let j = i + d;
+    while (j >= 0 && j < l.length && ACTS[l[j].a].lane !== lane) j += d;
+    if (j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]];
+  }
   ruleOk(r) { return !!(this.unl.s[r.c] && this.unl.a[r.a]); }
 
   // ---------- time ----------

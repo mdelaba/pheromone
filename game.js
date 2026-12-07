@@ -273,16 +273,16 @@ function btn(label, fn, enabledFn, textFn) {
   return b;
 }
 
-function optionsFor(kind, current) {
+function optionsFor(kind, current, lane) {
   const tbl = kind === "s" ? SENS : ACTS, unl = sim.unl[kind];
   const out = [];
-  for (const k in tbl) if (unl[k] || k === current) out.push(el("option", { value: k, title: tbl[k].d }, tbl[k].n + (unl[k] ? "" : " (locked)")));
+  for (const k in tbl) if ((unl[k] || k === current) && (!lane || tbl[k].lane === lane)) out.push(el("option", { value: k, title: tbl[k].d }, tbl[k].n + (unl[k] ? "" : " (locked)")));
   return out;
 }
 
 function renderRules() {
   const b = body;
-  b.append(el("p", { class: "note" }, "Each beat an ant makes one move and one action. Click the \"if\" button to flip it to \"if NOT\". Rules are tried top to bottom, and the first one that matches and works wins in each lane. If no move rule works, the ant wanders."));
+  b.append(el("p", { class: "note" }, "Each beat an ant does one action and one move, picked separately. Click the \"if\" button to flip it to \"if NOT\". Slots are shared between both lists."));
   const row = el("div", { class: "row" });
   for (const c in CASTES) {
     const bt = el("button", { onclick: () => { caste = c; renderTab(); } }, CASTES[c].n);
@@ -295,31 +295,37 @@ function renderRules() {
   const lim = sim.slots[caste];
   b.append(el("div", { class: "sub" }, `${CASTES[caste].n} rules (${Math.min(rl.length, lim)}/${lim} slots)`));
   if (!sim.unl.c[caste]) { b.append(el("p", { class: "note" }, "Learn this caste in the Learn tab first.")); return; }
-  rl.forEach((r, i) => {
+  const ruleCard = (r, i, n) => {
     const active = i < lim;
     const ok = sim.ruleOk(r);
+    const lane = ACTS[r.a].lane;
     const d = el("div", { class: "rule" + (active && ok ? "" : " dead") });
-    d.append(el("span", { class: "n" }, i + 1));
+    d.append(el("span", { class: "n" }, n));
     const neg = el("button", { class: "sm" + (r.g ? " on" : ""), title: "Click to flip: if / if NOT", onclick: () => { r.g = r.g ? 0 : 1; renderTab(); } }, r.g ? "if NOT" : "if");
     const ss = el("select", { onchange: e => { r.c = e.target.value; renderTab(); } }, ...optionsFor("s", r.c)); ss.value = r.c;
-    const as = el("select", { onchange: e => { r.a = e.target.value; renderTab(); } }, ...optionsFor("a", r.a)); as.value = r.a;
-    const cond = el("div", { class: "row", style: "margin:0;grid-column:2/4" }, neg, ss);
-    d.append(cond);
-    const ctr = el("div", { style: "display:flex;gap:2px" },
+    const as = el("select", { onchange: e => { r.a = e.target.value; renderTab(); } }, ...optionsFor("a", r.a, lane)); as.value = r.a;
+    d.append(el("div", { class: "row", style: "margin:0;grid-column:2/4" }, neg, ss));
+    d.append(el("div", { style: "display:flex;gap:2px" },
       el("button", { class: "sm", onclick: () => { sim.moveRule(caste, i, -1); renderTab(); } }, "↑"),
       el("button", { class: "sm", onclick: () => { sim.moveRule(caste, i, 1); renderTab(); } }, "↓"),
-      el("button", { class: "sm", onclick: () => { sim.delRule(caste, i); renderTab(); } }, "✕"));
-    d.append(ctr);
+      el("button", { class: "sm", onclick: () => { sim.delRule(caste, i); renderTab(); } }, "✕")));
     d.append(el("span", { class: "n" }, ""));
     d.append(el("div", { class: "row", style: "margin:0;grid-column:2/5" }, el("span", null, "then"), as));
-    const info = el("div", { class: "l" }, el("span", { class: "lane " + ACTS[r.a].lane }, ACTS[r.a].lane === "move" ? "move lane" : "action lane"));
-    const hits = el("span"); info.append(hits);
+    const info = el("div", { class: "l" }); const hits = el("span"); info.append(hits);
     bind(() => { hits.textContent = !active ? "over your slot limit, ignored" : !ok ? "uses something you have not learned" : "fired " + fmt(r.hits || 0) + " times"; });
     d.append(info);
-    b.append(d);
-  });
-  const add = el("div", { class: "row" },
-    btn("+ Add rule", () => { sim.addRule(caste); }, () => rl.length < lim),
+    return d;
+  };
+  const section = (lane, title, hint) => {
+    b.append(el("div", { class: "sub" }, title), el("p", { class: "note" }, hint));
+    let n = 0;
+    rl.forEach((r, i) => { if (ACTS[r.a].lane === lane) b.append(ruleCard(r, i, ++n)); });
+    if (!n) b.append(el("p", { class: "note" }, "None yet."));
+    b.append(btn(lane === "do" ? "+ Add action rule" : "+ Add move rule", () => { sim.addRule(caste, lane); }, () => rl.length < lim));
+  };
+  section("do", "Action rules", "Pick up, drop, dig, bite. The first one that is true and works fires each beat.");
+  section("move", "Move rules", "Where the ant steps. The first one that is true and works fires each beat. If none work, it wanders.");
+  const add = el("div", { class: "row", style: "margin-top:12px" },
     btn("", () => sim.buySlot(caste), () => sim.canSlot(caste), () => `More brain: +1 slot (<span class="amb">${sim.slotCost(caste)}</span> amber)`));
   bind(() => { if (sim.slots[caste] >= 8) add.lastChild.textContent = "Brain is full (8 slots)"; });
   b.append(add);
