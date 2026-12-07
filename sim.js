@@ -1,6 +1,6 @@
 (function (root) {
 "use strict";
-const W = 40, H = 26, N = W * H, ROCKHP = 6;
+const W = 52, H = 26, N = W * H, ROCKHP = 6;
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
 function mulberry(seed) {
@@ -102,7 +102,7 @@ class Sim {
     this.tiles = new Uint8Array(N); this.rockhp = new Float32Array(N);
     this.food = new Int32Array(N); this.hid = new Int32Array(N); this.pher = new Float32Array(N);
     this.nx = W >> 1; this.ny = H >> 1;
-    const blobs = 10 + this.mapNo * 3;
+    const blobs = Math.round((10 + this.mapNo * 3) * W / 40);
     for (let k = 0; k < blobs; k++) {
       const cx = r() * W, cy = r() * H, rad = 1.5 + r() * 3;
       for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -132,7 +132,7 @@ class Sim {
     this.shuffle(cand, r);
     const placed = [];
     for (const i of cand) {
-      if (placed.length >= 8) break;
+      if (placed.length >= 10) break;
       const x = i % W, y = (i / W) | 0;
       if (placed.every(p => Math.abs(p % W - x) + Math.abs(((p / W) | 0) - y) >= 5)) {
         placed.push(i); this.food[i] = Math.round((30 + r() * 15) * pm);
@@ -144,7 +144,7 @@ class Sim {
       if (this.tiles[i] && md >= 5 && md <= 15) rc.push(i);
     }
     this.shuffle(rc, r);
-    for (let k = 0; k < 4 && k < rc.length; k++) this.hid[rc[k]] = Math.round(60 * pm);
+    for (let k = 0; k < 5 && k < rc.length; k++) this.hid[rc[k]] = Math.round(60 * pm);
 
     this.up = { chamber: 0, basket: 0, eyes: 0, scent: 0, tempo: 0 };
     this.food_ = 0;
@@ -224,7 +224,7 @@ class Sim {
     if (this.t >= this.nextPile) {
       this.nextPile = this.t + 25;
       let n = 0; for (let i = 0; i < N; i++) if (this.food[i] > 0) n++;
-      if (n < 10) this.newPile();
+      if (n < 13) this.newPile();
     }
   }
   newPile() {
@@ -506,6 +506,11 @@ class Sim {
   }
   load(s) {
     const o = JSON.parse(s);
+    if (!o.tiles || o.tiles.length !== N) {
+      // map size changed: keep rules, words, slots, memory, perks; start a fresh map
+      for (const k of ["memory", "perks", "mapNo", "unl", "slots", "rules", "nid"]) if (o[k] !== undefined) this[k] = o[k];
+      this.newMap(); return;
+    }
     for (const k in o) {
       if (["tiles", "rockhp", "food", "hid", "pher"].includes(k)) continue;
       this[k] = o[k];
