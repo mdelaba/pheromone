@@ -382,15 +382,18 @@ class Sim {
     const i = a.y * W + a.x;
     switch (id) {
       case "wander": {
+        const open = k => this.pass(a.x + DIRS[k][0], a.y + DIRS[k][1]);
+        const back = a.d ^ 2;
         let d = a.d;
-        if (Math.random() < 0.18) d = (Math.random() * 4) | 0;
-        const x = a.x + DIRS[d][0], y = a.y + DIRS[d][1];
-        if (this.pass(x, y)) { this.mv(a, d); return true; }
-        a.d = d;
-        if (Math.random() < 0.5) return true;
-        const ok = []; for (let k = 0; k < 4; k++) if (this.pass(a.x + DIRS[k][0], a.y + DIRS[k][1])) ok.push(k);
-        if (ok.length) this.mv(a, ok[(Math.random() * ok.length) | 0]);
-        return true;
+        if (Math.random() < 0.18) { const t = [(a.d + 1) & 3, (a.d + 3) & 3]; d = t[(Math.random() * 2) | 0]; }
+        if (!open(d)) {
+          // blocked: turn sideways, only reverse in a dead end
+          const side = [(a.d + 1) & 3, (a.d + 3) & 3].filter(open);
+          if (side.length) d = side[(Math.random() * side.length) | 0];
+          else if (open(back)) d = back;
+          else return true;
+        }
+        this.mv(a, d); return true;
       }
       case "stay": return true;
       case "home": {
