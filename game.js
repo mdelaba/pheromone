@@ -31,7 +31,7 @@ function beep(f, d, type, v) {
   try {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
     const o = ac.createOscillator(), g = ac.createGain();
-    o.type = type || "sine"; o.frequency.value = f; g.gain.value = v || 0.04;
+    o.type = type || "sine"; o.frequency.value = f; g.gain.value = Math.min(0.4, (v || 0.04) * 4);
     g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + d);
     o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + d);
   } catch (e) {}
