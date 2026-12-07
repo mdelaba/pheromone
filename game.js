@@ -232,7 +232,7 @@ function optionsFor(kind, current) {
 
 function renderRules() {
   const b = body;
-  b.append(el("p", { class: "note" }, "Each beat an ant makes one move and one action. Rules are tried top to bottom, and the first one that matches and works wins in each lane. If no move rule works, the ant wanders."));
+  b.append(el("p", { class: "note" }, "Each beat an ant makes one move and one action. Click the \"if\" button to flip it to \"if NOT\". Rules are tried top to bottom, and the first one that matches and works wins in each lane. If no move rule works, the ant wanders."));
   const row = el("div", { class: "row" });
   for (const c in CASTES) {
     const bt = el("button", { onclick: () => { caste = c; renderTab(); } }, CASTES[c].n);
@@ -250,10 +250,10 @@ function renderRules() {
     const ok = sim.ruleOk(r);
     const d = el("div", { class: "rule" + (active && ok ? "" : " dead") });
     d.append(el("span", { class: "n" }, i + 1));
-    const neg = el("button", { class: "sm" + (r.g ? " on" : ""), title: "Flip this condition", onclick: () => { r.g = r.g ? 0 : 1; renderTab(); } }, "not");
+    const neg = el("button", { class: "sm" + (r.g ? " on" : ""), title: "Click to flip: if / if NOT", onclick: () => { r.g = r.g ? 0 : 1; renderTab(); } }, r.g ? "if NOT" : "if");
     const ss = el("select", { onchange: e => { r.c = e.target.value; renderTab(); } }, ...optionsFor("s", r.c)); ss.value = r.c;
     const as = el("select", { onchange: e => { r.a = e.target.value; renderTab(); } }, ...optionsFor("a", r.a)); as.value = r.a;
-    const cond = el("div", { class: "row", style: "margin:0;grid-column:2/4" }, el("span", null, "if"), neg, ss);
+    const cond = el("div", { class: "row", style: "margin:0;grid-column:2/4" }, neg, ss);
     d.append(cond);
     const ctr = el("div", { style: "display:flex;gap:2px" },
       el("button", { class: "sm", onclick: () => { sim.moveRule(caste, i, -1); renderTab(); } }, "↑"),
