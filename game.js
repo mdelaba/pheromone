@@ -37,6 +37,56 @@ function beep(f, d, type, v) {
   } catch (e) {}
 }
 
+
+// ---------- music (generated, soft plucks over a slow pad) ----------
+let musicOn = true, mus = null;
+const CHORDS = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]];
+const SCALE = [0, 3, 5, 7, 10, 12, 15, 17];
+function mtof(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+function startMusic() {
+  if (mus) return;
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    const out = ac.createGain(); out.gain.value = musicOn ? 1 : 0;
+    const dly = ac.createDelay(); dly.delayTime.value = 0.42;
+    const fb = ac.createGain(); fb.gain.value = 0.38;
+    const lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1800;
+    dly.connect(fb); fb.connect(lp); lp.connect(dly);
+    out.connect(ac.destination); dly.connect(out);
+    mus = { out, dly, chord: 0, nextChord: 0, nextNote: 0, last: 3 };
+    mus.timer = setInterval(tickMusic, 200);
+  } catch (e) {}
+}
+function tone(f, t, dur, type, vol, send) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + (type === "sine" && dur > 3 ? 1.5 : 0.02));
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g); g.connect(mus.out); if (send) g.connect(mus.dly);
+  o.start(t); o.stop(t + dur + 0.05);
+}
+function tickMusic() {
+  if (!mus || !musicOn || ac.state !== "running") return;
+  const now = ac.currentTime;
+  if (now + 0.5 >= mus.nextChord) {
+    const t = Math.max(now, mus.nextChord);
+    mus.chord = (mus.chord + 1) % CHORDS.length;
+    for (const m of CHORDS[mus.chord]) { tone(mtof(m - 12), t, 9, "sine", 0.035, false); tone(mtof(m), t, 9, "sine", 0.015, false); }
+    mus.nextChord = t + 8;
+  }
+  while (mus.nextNote < now + 0.6) {
+    const t = Math.max(now, mus.nextNote);
+    if (Math.random() < 0.7) {
+      mus.last = Math.max(0, Math.min(SCALE.length - 1, mus.last + ((Math.random() * 5) | 0) - 2));
+      tone(mtof(57 + SCALE[mus.last]), t, 1.6, "triangle", 0.05, true);
+    }
+    mus.nextNote = t + 0.45 + Math.random() * 0.5;
+  }
+}
+const startOnGesture = () => { startMusic(); if (ac && ac.state === "suspended") ac.resume(); };
+window.addEventListener("mousedown", startOnGesture);
+window.addEventListener("keydown", startOnGesture);
+
 // ---------- terrain layer (hand-inked paper) ----------
 const terr = document.createElement("canvas"); terr.width = CW; terr.height = CH;
 const tctx = terr.getContext("2d");
@@ -361,6 +411,7 @@ document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
 let speed = 1, paused = false;
 $("#bPause").onclick = e => { paused = !paused; e.target.textContent = paused ? "Resume" : "Pause"; e.target.classList.toggle("on", paused); };
 document.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { speed = +b.dataset.sp; document.querySelectorAll("[data-sp]").forEach(x => x.classList.toggle("on", x === b)); });
+$("#bMusic").onclick = e => { musicOn = !musicOn; e.target.textContent = "Music: " + (musicOn ? "on" : "off"); startMusic(); if (mus) mus.out.gain.value = musicOn ? 1 : 0; };
 $("#bSound").onclick = e => { soundOn = !soundOn; e.target.textContent = "Sound: " + (soundOn ? "on" : "off"); };
 
 let wiping = false;
