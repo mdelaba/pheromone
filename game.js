@@ -411,6 +411,13 @@ document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => {
 let speed = 1, paused = false;
 $("#bPause").onclick = e => { paused = !paused; e.target.textContent = paused ? "Resume" : "Pause"; e.target.classList.toggle("on", paused); };
 document.querySelectorAll("[data-sp]").forEach(b => b.onclick = () => { speed = +b.dataset.sp; document.querySelectorAll("[data-sp]").forEach(x => x.classList.toggle("on", x === b)); });
+function setMenu(on) {
+  $("#right").classList.toggle("open", on); $("#bMenu").classList.toggle("on", on);
+  try { localStorage.setItem("pheromone-menu", on ? "1" : "0"); } catch (e) {}
+}
+$("#bMenu").onclick = () => setMenu(!$("#right").classList.contains("open"));
+window.addEventListener("keydown", e => { if (e.key === "m" && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) $("#bMenu").click(); });
+(() => { let v = "1"; try { v = localStorage.getItem("pheromone-menu") || "1"; } catch (e) {} setMenu(v === "1"); })();
 $("#bMusic").onclick = e => { musicOn = !musicOn; e.target.textContent = "Music: " + (musicOn ? "on" : "off"); startMusic(); if (mus) mus.out.gain.value = musicOn ? 1 : 0; };
 $("#bSound").onclick = e => { soundOn = !soundOn; e.target.textContent = "Sound: " + (soundOn ? "on" : "off"); };
 

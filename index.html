@@ -19,7 +19,8 @@ body{
   display:flex; gap:14px; padding:14px; overflow:hidden;
 }
 #left{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:8px}
-#right{flex:0 0 400px;display:flex;flex-direction:column;min-height:0}
+#right{position:fixed;top:54px;right:14px;bottom:58px;width:390px;max-width:calc(100vw - 28px);display:flex;flex-direction:column;min-height:0;z-index:5;transition:transform .25s ease;transform:translateX(calc(100% + 30px))}
+#right.open{transform:none}
 h1{margin:0;font-size:26px;font-style:italic;letter-spacing:.5px;font-weight:normal}
 h1 small{font-size:13px;color:var(--ink2);font-style:normal;margin-left:8px}
 #top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
@@ -61,7 +62,6 @@ button.on{background:var(--ink);color:var(--paper)}
 .prog i{display:block;height:100%;background:repeating-linear-gradient(135deg,var(--teal) 0 5px,#3aa79c 5px 10px)}
 #toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:7px 16px;border-radius:4px;font-style:italic;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
 #toast.show{opacity:1}
-@media (max-width:900px){body{flex-direction:column;overflow:auto;height:auto}#right{flex:none;height:60vh}#stage{height:55vw;flex:none}}
 </style>
 </head>
 <body>
@@ -74,7 +74,7 @@ button.on{background:var(--ink);color:var(--paper)}
   <div id="bar">
     <button id="bPause">Pause</button><button data-sp="1" class="on">1x</button><button data-sp="2">2x</button><button data-sp="4">4x</button>
     <span id="sel">Click an ant to see which of its rules fired.</span>
-    <button id="bMusic">Music: on</button><button id="bSound">Sound: on</button><button id="bNew">New game</button>
+    <button id="bMenu" class="on">Menu</button><button id="bMusic">Music: on</button><button id="bSound">Sound: on</button><button id="bNew">New game</button>
   </div>
 </div>
 <div id="right">
