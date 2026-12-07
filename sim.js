@@ -1,6 +1,6 @@
 (function (root) {
 "use strict";
-const W = 52, H = 26, N = W * H, ROCKHP = 6;
+const W = 48, H = 26, N = W * H, ROCKHP = 6;
 const DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
 function mulberry(seed) {
