@@ -348,7 +348,7 @@ class Sim {
     return false;
   }
 
-  mv(a, d) { a.px = a.x; a.py = a.y; a.x += DIRS[d][0]; a.y += DIRS[d][1]; a.d = d; }
+  mv(a, d) { (a.hist || (a.hist = [])).push(a.y * W + a.x); if (a.hist.length > 4) a.hist.shift(); a.px = a.x; a.py = a.y; a.x += DIRS[d][0]; a.y += DIRS[d][1]; a.d = d; }
   stepToward(a, tx, ty) {
     // BFS around rocks, bounded so very long detours fail
     const start = a.y * W + a.x, goal = ty * W + tx;
@@ -427,7 +427,7 @@ class Sim {
         let best = -1, bp = 0.05;
         for (let d = 0; d < 4; d++) {
           const x = a.x + DIRS[d][0], y = a.y + DIRS[d][1];
-          if (!this.pass(x, y) || (x === a.px && y === a.py)) continue;
+          if (!this.pass(x, y) || (x === a.px && y === a.py) || (a.hist && a.hist.includes(y * W + x))) continue;
           const p = this.pher[y * W + x] + (d === a.d ? 0.02 : 0);
           if (p > bp) { bp = p; best = d; }
         }
