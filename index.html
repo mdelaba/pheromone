@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pheromone</title>
+<style>
+:root{
+  --paper:#f1e8d0; --paper2:#e8dcbb; --card:#f7f0dc; --ink:#2b2118; --ink2:#5a4a38; --faint:#a89b80;
+  --rust:#b5532b; --olive:#6b7a2f; --indigo:#2f4a7a; --teal:#2f8f86; --amber:#c98a10;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{
+  background:var(--paper);
+  background-image:radial-gradient(rgba(90,70,40,.07) 1px,transparent 1.2px),radial-gradient(rgba(90,70,40,.05) 1px,transparent 1.2px);
+  background-size:7px 7px,13px 13px; background-position:0 0,3px 5px;
+  color:var(--ink); font-family:Georgia,"Iowan Old Style","Palatino Linotype",serif; font-size:15px;
+  display:flex; gap:14px; padding:14px; overflow:hidden;
+}
+#left{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:8px}
+#right{flex:0 0 400px;display:flex;flex-direction:column;min-height:0}
+h1{margin:0;font-size:26px;font-style:italic;letter-spacing:.5px;font-weight:normal}
+h1 small{font-size:13px;color:var(--ink2);font-style:normal;margin-left:8px}
+#top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.res{display:flex;gap:14px;margin-left:auto;font-size:17px}
+.res b{font-weight:normal;font-style:italic;color:var(--ink2);font-size:13px;margin-right:4px}
+#stage{position:relative;flex:1 1 auto;min-height:0}
+canvas{display:block;position:absolute;left:0;top:0;cursor:crosshair;border:2px solid var(--ink);border-radius:3px 6px 4px 7px;box-shadow:3px 4px 0 rgba(43,33,24,.25);background:var(--paper2)}
+#bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#sel{flex:1 1 300px;font-style:italic;color:var(--ink2);min-height:20px;font-size:14px}
+button,select{font-family:inherit;font-size:14px;color:var(--ink);background:var(--card);border:1.5px solid var(--ink);border-radius:3px 5px 4px 6px;padding:4px 9px;cursor:pointer}
+button:hover:not(:disabled){background:#fff8e2}
+button:active:not(:disabled){transform:translate(1px,1px)}
+button:disabled{opacity:.42;cursor:default}
+button.on{background:var(--ink);color:var(--paper)}
+#tabs{display:flex;gap:4px;padding-left:10px}
+#tabs button{border-bottom:none;border-radius:6px 8px 0 0;background:var(--paper2);padding:6px 14px}
+#tabs button.on{background:var(--card);color:var(--ink);font-weight:bold}
+#body{flex:1 1 auto;min-height:0;overflow:auto;background:var(--card);border:2px solid var(--ink);border-radius:4px;padding:12px;box-shadow:3px 4px 0 rgba(43,33,24,.25)}
+.note{font-style:italic;color:var(--ink2);font-size:13.5px;line-height:1.35;margin:0 0 10px}
+.row{display:flex;align-items:center;gap:6px;margin:6px 0;flex-wrap:wrap}
+.rule{display:grid;grid-template-columns:20px auto 1fr auto;gap:5px;align-items:center;margin:6px 0;padding:6px 6px;border:1px dashed var(--faint);border-radius:4px}
+.rule.dead{opacity:.5;background:repeating-linear-gradient(135deg,transparent 0 6px,rgba(0,0,0,.05) 6px 12px)}
+.rule .n{color:var(--faint);font-style:italic}
+.rule select{max-width:100%}
+.rule .l{grid-column:1/-1;font-size:12px;color:var(--ink2);font-style:italic;display:flex;gap:8px;align-items:center}
+.lane{font-size:11px;border:1px solid var(--ink2);border-radius:8px;padding:0 6px;font-style:normal}
+.lane.move{color:var(--indigo);border-color:var(--indigo)}
+.lane.do{color:var(--rust);border-color:var(--rust)}
+.sm{padding:1px 6px;font-size:12px}
+.card{border:1.5px solid var(--ink);border-radius:4px 7px 5px 6px;padding:8px 10px;margin:8px 0;background:#fbf5e3}
+.card h3{margin:0 0 2px;font-size:16px;font-weight:normal;font-style:italic;display:flex;justify-content:space-between;gap:6px}
+.card p{margin:2px 0 6px;font-size:13px;color:var(--ink2)}
+.pips{letter-spacing:2px;color:var(--rust)}
+.sub{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink2);margin:14px 0 4px;border-bottom:1px solid var(--faint)}
+.amb{color:var(--amber);font-weight:bold}
+.mem{color:var(--indigo);font-weight:bold}
+.bad{color:var(--rust)}
+.prog{height:10px;border:1.5px solid var(--ink);border-radius:5px;background:var(--paper2);overflow:hidden;margin:4px 0 8px}
+.prog i{display:block;height:100%;background:repeating-linear-gradient(135deg,var(--teal) 0 5px,#3aa79c 5px 10px)}
+#toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:7px 16px;border-radius:4px;font-style:italic;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
+#toast.show{opacity:1}
+@media (max-width:900px){body{flex-direction:column;overflow:auto;height:auto}#right{flex:none;height:60vh}#stage{height:55vw;flex:none}}
+</style>
+</head>
+<body>
+<div id="left">
+  <div id="top">
+    <h1>Pheromone<small>write the rules, watch the colony</small></h1>
+    <div class="res"><span><b>food</b><span id="rFood">0</span></span><span><b>amber</b><span id="rAmber" class="amb">0</span></span><span><b>ants</b><span id="rAnts">0</span></span></div>
+  </div>
+  <div id="stage"><canvas id="cv"></canvas></div>
+  <div id="bar">
+    <button id="bPause">Pause</button><button data-sp="1" class="on">1x</button><button data-sp="2">2x</button><button data-sp="4">4x</button>
+    <span id="sel">Click an ant to see which of its rules fired.</span>
+    <button id="bSound">Sound: on</button>
+  </div>
+</div>
+<div id="right">
+  <div id="tabs">
+    <button data-t="rules" class="on">Rules</button><button data-t="colony">Colony</button><button data-t="learn">Learn</button><button data-t="memory">Memory</button>
+  </div>
+  <div id="body"></div>
+</div>
+<div id="toast"></div>
+<script src="sim.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
